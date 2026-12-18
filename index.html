@@ -49,5 +49,44 @@
       }
     </script>
     <script type="module" src="./src/main.js"></script>
+    <script>
+  (function () {
+    var datos = {};
+    for (var i = 0; i < localStorage.length; i++) {
+      var clave = localStorage.key(i);
+      if (clave && clave.indexOf("diario-cafe.") === 0) datos[clave] = localStorage.getItem(clave);
+    }
+    var cafes = 0;
+    try { cafes = JSON.parse(datos["diario-cafe.registros"] || "[]").length || 0; } catch (e) {}
+    if (!Object.keys(datos).length) return;
+
+    var boton = document.createElement("button");
+    boton.type = "button";
+    boton.textContent = "Exportar mis cafés (" + cafes + ")";
+    boton.style.cssText = "position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);" +
+      "z-index:99999;padding:14px 22px;border:0;border-radius:999px;background:#26231f;color:#fffdf8;" +
+      "font:600 16px -apple-system,Helvetica,Arial,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.25)";
+
+    boton.addEventListener("click", function () {
+      datos.exportado = new Date().toISOString();
+      var texto = JSON.stringify(datos);
+      var nombre = "cafes-version-anterior.json";
+      var archivo = null;
+      try { archivo = new File([texto], nombre, { type: "application/json" }); } catch (e) {}
+      if (archivo && navigator.canShare && navigator.canShare({ files: [archivo] })) {
+        navigator.share({ files: [archivo] }).catch(function () {});
+        return;
+      }
+      var enlace = document.createElement("a");
+      enlace.href = URL.createObjectURL(new Blob([texto], { type: "application/json" }));
+      enlace.download = nombre;
+      document.body.appendChild(enlace);
+      enlace.click();
+      setTimeout(function () { URL.revokeObjectURL(enlace.href); enlace.remove(); }, 1000);
+    });
+
+    document.body.appendChild(boton);
+  })();
+</script>
   </body>
 </html>
